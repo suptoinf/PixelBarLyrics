@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+.pytest_cache/
+Microsoft/
+PixelBarLyrics/
+test-cache/
+wheels/
+work_tcl/
+ui-preview*.png
+silent.wav

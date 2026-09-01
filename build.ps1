@@ -1,0 +1,33 @@
+param(
+    [string]$Python = (Join-Path $PSScriptRoot ".venv\Scripts\python.exe")
+)
+
+$ErrorActionPreference = "Stop"
+
+if (-not (Test-Path -LiteralPath $Python)) {
+    throw "未找到 Python：$Python"
+}
+
+& $Python -m pip install --disable-pip-version-check -r (Join-Path $PSScriptRoot "requirements-build.txt")
+& $Python -m PyInstaller `
+    --noconfirm `
+    --clean `
+    --noconsole `
+    --onedir `
+    --name PixelBarLyrics `
+    --collect-all winrt `
+    --collect-all winrt_runtime `
+    --hidden-import winrt.windows.foundation `
+    --hidden-import winrt.windows.foundation.collections `
+    --hidden-import winrt.windows.media `
+    --hidden-import winrt.windows.media.control `
+    --hidden-import winrt.windows.media.core `
+    --hidden-import winrt.windows.media.playback `
+    --hidden-import winrt.windows.storage `
+    --hidden-import winrt.windows.storage.streams `
+    --hidden-import winrt.windows.devices.enumeration `
+    --hidden-import winrt.windows.devices.bluetooth `
+    (Join-Path $PSScriptRoot "app.py")
+
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "README.md") -Destination (Join-Path $PSScriptRoot "dist\PixelBarLyrics\README.md") -Force
+Write-Host "构建完成：$PSScriptRoot\dist\PixelBarLyrics\PixelBarLyrics.exe"
