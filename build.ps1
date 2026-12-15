@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$icon = Join-Path $PSScriptRoot "assets\PixelBarLyrics.ico"
 
 if (-not (Test-Path -LiteralPath $Python)) {
     throw "未找到 Python：$Python"
@@ -15,6 +16,8 @@ if (-not (Test-Path -LiteralPath $Python)) {
     --noconsole `
     --onedir `
     --name PixelBarLyrics `
+    --icon $icon `
+    --add-data "${icon};assets" `
     --collect-all winrt `
     --collect-all winrt_runtime `
     --hidden-import winrt.windows.foundation `

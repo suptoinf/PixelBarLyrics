@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" role="img" aria-labelledby="name" viewBox="0 0 128 128">
+  <title id="name">PixelBar Lyrics</title>
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6F9FC1"/>
+      <stop offset=".54" stop-color="#20314C"/>
+      <stop offset="1" stop-color="#6672BE"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2=".7" y2="1">
+      <stop offset="0" stop-color="#23324F"/>
+      <stop offset=".56" stop-color="#0A1529"/>
+      <stop offset="1" stop-color="#101121"/>
+    </linearGradient>
+    <radialGradient id="aura" cx=".22" cy=".79" r=".64">
+      <stop offset="0" stop-color="#00525E" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#004959" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet" cx=".88" cy=".14" r=".72">
+      <stop offset="0" stop-color="#6336CB" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#41298B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="depth" gradientUnits="userSpaceOnUse" x1="21" y1="100" x2="92" y2="30">
+      <stop offset="0" stop-color="#0DAAAB"/>
+      <stop offset=".5" stop-color="#158FB7"/>
+      <stop offset="1" stop-color="#7156DE"/>
+    </linearGradient>
+    <linearGradient id="music" gradientUnits="userSpaceOnUse" x1="29" y1="97" x2="102" y2="22">
+      <stop offset="0" stop-color="#40F6D4"/>
+      <stop offset=".36" stop-color="#45E4FF"/>
+      <stop offset=".76" stop-color="#868AFF"/>
+      <stop offset="1" stop-color="#CD96FF"/>
+    </linearGradient>
+    <path id="notes" d="M44 67V41C44 35 47.5 30.5 53.5 29L96 19C103 17.4 108 21.5 108 28V73C108 82.4 100.4 90 91 90H86C76.6 90 69 82.4 69 73S76.6 56 86 56H92V42L60 49.5V84C60 93.4 52.4 101 43 101H41L29 109C27 110.4 25 109.2 25 107V99C19.5 96.2 16 90.5 16 84C16 74.6 23.6 67 33 67Z"/>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#edge)"/>
+  <rect x="3.5" y="3.5" width="121" height="121" rx="30.5" fill="url(#base)"/>
+  <rect x="3.5" y="3.5" width="121" height="121" rx="30.5" fill="url(#aura)"/>
+  <rect x="3.5" y="3.5" width="121" height="121" rx="30.5" fill="url(#violet)"/>
+  <g transform="translate(2 0)">
+    <use xlink:href="#notes" fill="url(#depth)" y="1.4"/>
+    <use xlink:href="#notes" fill="url(#music)" stroke="#E6F4FF" stroke-width=".62" stroke-opacity=".36"/>
+    <g fill="#0A1B30">
+      <rect x="23.5" y="80.5" width="7" height="7" rx="1.75"/>
+      <rect x="34.5" y="80.5" width="7" height="7" rx="1.75"/>
+      <rect x="45.5" y="80.5" width="7" height="7" rx="1.75"/>
+    </g>
+    <rect fill="#61C7FF" x="25" y="46" width="12" height="12" rx="3"/>
+    <rect fill="#939AFF" x="28" y="31" width="9" height="9" rx="2.25"/>
+    <rect fill="#58F2DC" x="13" y="38" width="7" height="7" rx="1.75"/>
+  </g>
+</svg>

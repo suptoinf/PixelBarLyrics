@@ -4,9 +4,10 @@ import ctypes
 import os
 import queue
 import sys
+from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QFont
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QFont, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -17,7 +18,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSlider,
-    QStyle,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
@@ -29,6 +29,7 @@ from pixelbar.models import EngineEvent
 from pixelbar.settings import Settings, set_start_with_windows
 
 
+ICON_PATH = Path(__file__).resolve().parent / "assets" / "PixelBarLyrics.ico"
 BG = "#0B0F17"
 CARD = "#141B27"
 CARD_2 = "#111823"
@@ -90,6 +91,10 @@ class PixelBarLyricsWindow(QWidget):
         outer.setSpacing(12)
 
         header = QHBoxLayout()
+        mark = QLabel()
+        mark.setPixmap(self.windowIcon().pixmap(QSize(36, 36), self.devicePixelRatioF()))
+        header.addWidget(mark)
+        header.addSpacing(6)
         brand = QLabel("PIXELBAR <span style='color:#5DE4F1'>LYRICS</span>")
         brand.setTextFormat(Qt.TextFormat.RichText)
         brand.setFont(QFont("Microsoft YaHei UI", 20, QFont.Weight.Bold))
@@ -237,10 +242,7 @@ class PixelBarLyricsWindow(QWidget):
         outer.addLayout(footer)
 
     def _build_tray(self) -> None:
-        icon = self.style().standardIcon(QStyle.StandardPixmap.SP_MediaVolume)
-        self.setWindowIcon(icon)
-
-        self.tray_icon = QSystemTrayIcon(icon, self)
+        self.tray_icon = QSystemTrayIcon(self.windowIcon(), self)
         self.tray_icon.setToolTip("PixelBar Lyrics · 蓝牙歌词与校时")
         self.tray_menu = QMenu()
         self.show_action = QAction("显示主窗口", self)
@@ -371,10 +373,12 @@ def main() -> None:
         raise SystemExit("PixelBar Lyrics 仅支持 Windows 10/11。")
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PixelBarLyrics.Desktop")
     except (AttributeError, OSError):
         pass
     application = QApplication(sys.argv)
     application.setApplicationName("PixelBar Lyrics")
+    application.setWindowIcon(QIcon(str(ICON_PATH)))
     application.setQuitOnLastWindowClosed(False)
     window = PixelBarLyricsWindow()
     application.aboutToQuit.connect(window.shutdown)
