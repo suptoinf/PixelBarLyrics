@@ -23,6 +23,7 @@ class Settings:
     enabled: bool = True
     offset_ms: int = 0
     start_with_windows: bool = False
+    auto_clock: bool = True
 
     @classmethod
     def load(cls) -> "Settings":
@@ -33,6 +34,7 @@ class Settings:
                 enabled=bool(raw.get("enabled", True)),
                 offset_ms=max(-3000, min(3000, int(raw.get("offset_ms", 0)))),
                 start_with_windows=bool(raw.get("start_with_windows", False)),
+                auto_clock=bool(raw.get("auto_clock", True)),
             )
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             return cls()

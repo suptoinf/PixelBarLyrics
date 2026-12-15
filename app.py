@@ -52,7 +52,7 @@ class PixelBarLyricsWindow(QWidget):
         super().__init__()
         self.settings = Settings.load()
         self.events: queue.Queue[EngineEvent] = queue.Queue()
-        self.engine = LyricSyncEngine(self.events.put, self.settings.offset_ms)
+        self.engine = LyricSyncEngine(self.events.put, self.settings.offset_ms, self.settings.auto_clock)
         self._allow_close = False
         self._shutdown_complete = False
         self._tray_notice_shown = False
@@ -67,7 +67,7 @@ class PixelBarLyricsWindow(QWidget):
 
     def _build_window(self) -> None:
         self.setWindowTitle(f"PixelBar Lyrics {__version__}")
-        self.resize(680, 720)
+        self.resize(680, 760)
         self.setMinimumSize(640, 680)
         self.setStyleSheet(
             f"""
@@ -115,7 +115,7 @@ class PixelBarLyricsWindow(QWidget):
         status_top.addWidget(self.status_dot)
         status_top.addWidget(self.status_title)
         status_top.addStretch()
-        self.toggle_button = QPushButton("暂停同步")
+        self.toggle_button = QPushButton("暂停歌词")
         self.toggle_button.setStyleSheet(f"background:#203345;color:{CYAN};")
         self.toggle_button.clicked.connect(self._toggle_sync)
         status_top.addWidget(self.toggle_button)
@@ -180,6 +180,25 @@ class PixelBarLyricsWindow(QWidget):
         control_layout.addWidget(hint)
         outer.addWidget(control_card)
 
+        clock_card = Card()
+        clock_layout = QHBoxLayout(clock_card)
+        clock_layout.setContentsMargins(18, 12, 18, 12)
+        clock_info = QVBoxLayout()
+        self.auto_clock = QCheckBox("每小时自动校准音响时钟")
+        self.auto_clock.setChecked(self.settings.auto_clock)
+        self.auto_clock.setToolTip("启动、蓝牙重连和每小时校时，使用电脑本地时间。暂停歌词不影响校时。")
+        self.auto_clock.toggled.connect(self._auto_clock_changed)
+        clock_info.addWidget(self.auto_clock)
+        self.clock_status = QLabel("等待蓝牙连接" if self.settings.auto_clock else "自动校时已关闭")
+        self.clock_status.setWordWrap(True)
+        self.clock_status.setObjectName("muted")
+        clock_info.addWidget(self.clock_status)
+        clock_layout.addLayout(clock_info, 1)
+        self.clock_button = QPushButton("立即校时")
+        self.clock_button.clicked.connect(self.engine.sync_clock_now)
+        clock_layout.addWidget(self.clock_button)
+        outer.addWidget(clock_card)
+
         actions = QHBoxLayout()
         bluetooth = QPushButton("打开蓝牙设置")
         bluetooth.clicked.connect(self._open_bluetooth)
@@ -222,11 +241,13 @@ class PixelBarLyricsWindow(QWidget):
         self.setWindowIcon(icon)
 
         self.tray_icon = QSystemTrayIcon(icon, self)
-        self.tray_icon.setToolTip("PixelBar Lyrics · 歌词同步运行中")
+        self.tray_icon.setToolTip("PixelBar Lyrics · 蓝牙歌词与校时")
         self.tray_menu = QMenu()
         self.show_action = QAction("显示主窗口", self)
         self.show_action.triggered.connect(self._restore_window)
         self.close_action = QAction("关闭程序", self)
+        self.close_action.setShortcut("Ctrl+Q")
+        self.addAction(self.close_action)
         self.close_action.triggered.connect(self._exit_from_tray)
         self.tray_menu.addAction(self.show_action)
         self.tray_menu.addSeparator()
@@ -273,6 +294,9 @@ class PixelBarLyricsWindow(QWidget):
         elif event.kind == "lyric":
             self.lyric_text.setText(event.message)
             self.lyric_detail.setText(event.detail)
+        elif event.kind == "clock":
+            self.clock_status.setText(event.message)
+            self.clock_button.setEnabled(not event.message.startswith("正在"))
         elif event.kind == "device":
             found = event.message.startswith("已")
             self.device_label.setText(("● " if found else "○ ") + event.message)
@@ -285,7 +309,7 @@ class PixelBarLyricsWindow(QWidget):
         self._set_enabled_visual(self.settings.enabled)
 
     def _set_enabled_visual(self, enabled: bool) -> None:
-        self.toggle_button.setText("暂停同步" if enabled else "开始同步")
+        self.toggle_button.setText("暂停歌词" if enabled else "开始歌词同步")
         if not enabled:
             self.status_dot.setStyleSheet(f"color:{MUTED};font-size:15px;")
 
@@ -295,6 +319,11 @@ class PixelBarLyricsWindow(QWidget):
         self.offset_value.setText(f"{offset:+d} ms")
         self.engine.set_offset(offset)
         self.settings.save()
+
+    def _auto_clock_changed(self, enabled: bool) -> None:
+        self.settings.auto_clock = enabled
+        self.settings.save()
+        self.engine.set_auto_clock(enabled)
 
     def _autostart_changed(self, enabled: bool) -> None:
         try:
@@ -318,7 +347,7 @@ class PixelBarLyricsWindow(QWidget):
             if not self._tray_notice_shown:
                 self.tray_icon.showMessage(
                     "PixelBar Lyrics 仍在运行",
-                    "歌词同步已转入后台。右击托盘图标可关闭程序。",
+                    "程序已转入后台。右击托盘图标可关闭程序。",
                     QSystemTrayIcon.MessageIcon.Information,
                     3000,
                 )

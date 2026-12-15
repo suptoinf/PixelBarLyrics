@@ -6,6 +6,7 @@ import threading
 import time
 from collections.abc import Callable
 
+from .clock_sync import ClockSync
 from .lrc import LyricTimeline
 from .models import EngineEvent, Track
 from .qq_music import QQMusicLyricsClient
@@ -13,10 +14,11 @@ from .winrt_bridge import AvrcpLyricBridge, QQMusicSessionReader, pixelbar_is_pa
 
 
 class LyricSyncEngine:
-    def __init__(self, on_event: Callable[[EngineEvent], None], offset_ms: int = 0):
+    def __init__(self, on_event: Callable[[EngineEvent], None], offset_ms: int = 0, auto_clock: bool = True):
         self.on_event = on_event
         self.offset_ms = offset_ms
         self.enabled = True
+        self.clock = ClockSync(lambda text: self._emit("clock", text), auto_clock)
         self._stop = threading.Event()
         self._commands: queue.Queue[str] = queue.Queue()
         self._thread: threading.Thread | None = None
@@ -44,6 +46,12 @@ class LyricSyncEngine:
     def test_display(self) -> None:
         self._commands.put("test")
 
+    def sync_clock_now(self) -> None:
+        self._commands.put("clock")
+
+    def set_auto_clock(self, enabled: bool) -> None:
+        self._commands.put("clock_on" if enabled else "clock_off")
+
     def _thread_main(self) -> None:
         try:
             asyncio.run(self._main())
@@ -65,19 +73,24 @@ class LyricSyncEngine:
         try:
             while not self._stop.is_set():
                 test_requested = False
+                clock_requested = False
                 while True:
                     try:
                         command = self._commands.get_nowait()
                         test_requested = test_requested or command == "test"
+                        clock_requested = clock_requested or command == "clock"
+                        if command in ("clock_on", "clock_off"):
+                            await self.clock.set_automatic(command == "clock_on")
                     except queue.Empty:
                         break
 
+                self.clock.tick(clock_requested)
                 if not self.enabled:
                     bridge.close()
                     current_track = None
                     timeline = LyricTimeline(())
                     current_line = ""
-                    self._emit("status", "同步已暂停", "QQ 音乐仍可正常播放")
+                    self._emit("status", "歌词已暂停", "QQ 音乐仍可正常播放")
                     await asyncio.sleep(0.4)
                     continue
 
@@ -171,6 +184,7 @@ class LyricSyncEngine:
                 await asyncio.sleep(0.18 if state.is_playing else 0.5)
         finally:
             bridge.close()
+            await self.clock.close()
 
     def _emit(self, kind: str, message: str, detail: str = "") -> None:
         self.on_event(EngineEvent(kind=kind, message=message, detail=detail))

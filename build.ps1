@@ -27,6 +27,8 @@ if (-not (Test-Path -LiteralPath $Python)) {
     --hidden-import winrt.windows.storage.streams `
     --hidden-import winrt.windows.devices.enumeration `
     --hidden-import winrt.windows.devices.bluetooth `
+    --hidden-import winrt.windows.devices.bluetooth.advertisement `
+    --hidden-import winrt.windows.devices.bluetooth.genericattributeprofile `
     (Join-Path $PSScriptRoot "app.py")
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "README.md") -Destination (Join-Path $PSScriptRoot "dist\PixelBarLyrics\README.md") -Force
