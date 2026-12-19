@@ -44,6 +44,32 @@ def _timespan_seconds(value: object) -> float:
         return 0.0
 
 
+def _qq_seconds(value: object, *, duration: float = 0.0) -> float:
+    """Recover QQ Music's wrapped millisecond timestamps, when identifiable."""
+    seconds = _timespan_seconds(value)
+    # QQ Music can publish just the low 32 bits of a millisecond timestamp
+    # converted to 100 ns ticks, e.g. 455857 ms becomes 26.360270 s.
+    if not -(1 << 31) <= seconds * 10_000_000 < (1 << 32):
+        return max(0.0, seconds)
+    ticks = round(seconds * 1_000_000) * 10
+    if ticks % 10_000 == 0:
+        return max(0.0, seconds)
+
+    # Python's timedelta drops sub-microsecond ticks. Only accept an exact
+    # match for that loss after unwrapping, never infer a wrap from length
+    # alone. Limit the search to about an hour of music.
+    for wraps in range(1, 9):
+        restored = ticks + wraps * (1 << 32)
+        millis = round(restored / 10_000)
+        lost = millis * 10_000 - restored
+        if 0 <= lost < 10 or (ticks < 0 and -10 < lost < 0):
+            candidate = millis / 1000
+            if not duration or candidate <= duration:
+                return candidate
+            break
+    return max(0.0, seconds)
+
+
 def _same_media(track: Track | None, title: str, artist: str) -> bool:
     if track is None or track.title.strip().casefold() != title.strip().casefold():
         return False
@@ -96,7 +122,7 @@ class QQMusicSessionReader:
                 getattr(properties, "album_artist", "")
             )
             same_as_last = _same_media(self._last_track, title, artist)
-            duration = max(0.0, _timespan_seconds(getattr(timeline, "end_time", None)))
+            duration = _qq_seconds(getattr(timeline, "end_time", None))
             if duration <= 0 and same_as_last and self._last_track is not None:
                 duration = self._last_track.duration_seconds
             track = Track(
@@ -108,7 +134,7 @@ class QQMusicSessionReader:
             )
             observed_at = time.monotonic()
             timeline_position = getattr(timeline, "position", None)
-            position = max(0.0, _timespan_seconds(timeline_position))
+            position = _qq_seconds(timeline_position, duration=duration)
             is_playing = (
                 getattr(playback, "playback_status", None)
                 == GlobalSystemMediaTransportControlsSessionPlaybackStatus.PLAYING

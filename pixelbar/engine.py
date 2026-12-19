@@ -65,6 +65,7 @@ class LyricSyncEngine:
         current_track: Track | None = None
         timeline = LyricTimeline(())
         current_line = ""
+        current_detail = ""
         last_pair_check = 0.0
         last_wait_message = 0.0
         manager_error = ""
@@ -170,17 +171,14 @@ class LyricSyncEngine:
                 adjusted = state.position_seconds + self.offset_ms / 1000.0
                 line = timeline.at(adjusted)
                 text = line.text if line else current_track.title
-                if not state.is_playing and line:
-                    text = line.text
-                if text and text != current_line:
-                    current_line = text
+                detail = f"{_format_time(state.position_seconds)} / {_format_time(current_track.duration_seconds)}"
+                if not state.is_playing:
+                    detail += " · 已暂停"
+                if text != current_line:
                     bridge.update(text, current_track.artist)
-                    self._emit(
-                        "lyric",
-                        text,
-                        f"{_format_time(state.position_seconds)} / {_format_time(current_track.duration_seconds)}"
-                        + (" · 已暂停" if not state.is_playing else ""),
-                    )
+                if text != current_line or detail != current_detail:
+                    self._emit("lyric", text, detail)
+                    current_line, current_detail = text, detail
                 await asyncio.sleep(0.18 if state.is_playing else 0.5)
         finally:
             bridge.close()
